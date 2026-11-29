@@ -249,23 +249,43 @@ selected window. While it is open:
 
 | Key | Action |
 | --- | --- |
-| `Tab` / `⇧Tab` | Next or previous window, most recent first |
-| backtick | Only the current workspace's windows, or every window again |
+| `Tab` / `⇧Tab` | Next or previous app, most recent first, at its most recent window |
+| backtick / `⇧` backtick | Next or previous window of the selected app |
 | `←` `→` or `H` `L` | The previous or next workspace (an empty one switches with no window to focus) |
-| `↑` `↓` or `K` `J` | The previous or next window on the selected workspace |
+| `↓` or `J` | Into the desks, then the next window on the selected workspace |
+| `↑` or `K` | Back up to the app row |
 | `1`-`9` | That workspace |
+| `D` | Only the current workspace's windows, or every window again |
 | `M` | Bring the selected window to the current workspace and focus it there |
+| `F` | Float the selected window, or tile it again, where it is (its workspace must be on screen) |
 | `Q` / `⇧H` | Quit or hide the selected window's app |
 | `Esc` | Close without switching |
 
-The centered obsidian Desk Switcher panel shows every workspace as a miniature desk card (grouped
-into `Display 1`, `Display 2`, … rows when multiple displays hold windows), with app icons in
-each tile's real layout geometry, a stacked deck for multi-window Fullscreen Layout workspaces,
-and floating / Scratchpad window chips tucked beneath their desk card. A focus ring springs to the
-selected tile, chip or workspace as you press keys or move the pointer; clicking any tile, chip or
-workspace switches straight to it without stealing focus, and the Workspace HUD hands off cleanly
-once the switcher closes. The panel shows only app icons and app names, never window titles, and
-fades in place under Reduce Motion.
+The switcher is clear Liquid Glass (macOS 26 and later; the popover material before) that follows
+the system's Dark or Light appearance. The top pill is laid out like macOS's own `⌘Tab`: one
+large icon per app in the order you last used them, a plain frosted square that springs to the
+selected app with dots inside it under an app with more than one window, and the app's name alone
+centred beneath. Below it, in one row with no tray around it, every workspace is its own glass
+desk (several displays side by side, a wider gap apart, or stacked when they don't fit; portrait
+displays drawn upright), with app icons on calm translucent window rectangles in each tile's real
+layout geometry, set in from the desk's edges so their corners follow its corners, and a stacked
+deck for multi-window Fullscreen Layout workspaces. A small round badge in each occupied desk's
+top-left corner gives its number (solid on the desk holding the selection); an empty desk shows
+its number faintly in the middle instead. Past the last desk, each floating / Scratchpad window
+is its own round glass orb with its app's icon (one row for up to three, two rows beyond, and a
+`+N` orb once they would run past five columns); with none, nothing is there. The desks rest a
+little dimmed while you flick through apps and wake under the pointer, on `↓`, or while you
+drag. A crisp highlight springs to the selected window or workspace, and the selected app's other
+windows get a soft outline. Clicking any app, window or workspace switches straight to it without
+stealing focus, and the Workspace HUD hands off cleanly once the switcher closes.
+
+Drag a window or an app icon onto a desk to move that window there, or onto the floating windows'
+orbs (a round drop orb opens past the desks while you drag when none float yet) to float it on its
+own workspace; dropping a floating window on a desk tiles it there. A ghost beside the pointer
+names the app and where it would land, the target lights up, and the switcher stays open with the
+moved window still selected; floating or tiling needs the window's own workspace or the target on
+screen. The switcher shows only app icons and app names,
+never window titles, and fades in place under Reduce Motion.
 
 `⌘Tab` keeps working while another app holds Secure Input (a password field), since macOS
 delivers `⌘` chords then; the keys in the table other than `Tab` need Secure Input off. The keys

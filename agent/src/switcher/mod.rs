@@ -1,11 +1,19 @@
 //! Non-activating `⌘Tab` Desk Switcher overlay: a prewarmed `KeyPolicy::None` Rune `NSPanel`
-//! showing each workspace as a miniature desk card (`hud::grow::scale_tile_in`) with a
-//! critically damped springing focus ring, floating / Scratchpad window chips, and mouse
-//! hover/click support. Never shows window titles or steals keyboard focus.
+//! drawn in clear Liquid Glass (`NSGlassEffectView`), Dark or Light with the system: a
+//! native-speed `⌘Tab` app pill at macOS's own proportions (one big icon per app, MRU order,
+//! window dots, one neutral springing selection square) and, below it, one row of separate glass
+//! desk capsules (miniature windows straight on the glass via `hud::grow::scale_tile_in`, a
+//! concentric corner badge on each occupied desk) and one round glass orb per floating window,
+//! under a springing focus ring. Hover selects, a click commits, and any window or app icon drags
+//! onto another desk or onto the orbs to float while the switcher stays open. Never shows window
+//! titles or steals keyboard focus.
 
+mod backdrop;
 mod cards;
+mod drag;
 mod layout;
 mod look;
+mod pill;
 mod stage;
 #[cfg(test)]
 mod tests;
@@ -24,7 +32,7 @@ use rune::{
     Align, Cx, DisplayTarget, El, KeyPolicy, NativeDisplayId, OverlayHandle, OverlayInput,
     OverlayLevel, OverlayOptions, OverlayPlacement, OverlaySpec, ScreenEdge, Tx, row,
 };
-use spaceman::app::{UiSwitcherSelection, UiSwitcherSnapshot, UiSwitcherState};
+use spaceman::app::{UiSwitcherDrop, UiSwitcherSelection, UiSwitcherSnapshot, UiSwitcherState};
 
 pub(crate) use stage::{SCENES, SwitcherPreview, stage};
 
@@ -33,9 +41,17 @@ use crate::{
     hud::{self, Icons},
 };
 
-/// Generous fixed panel size (well below full-screen so hidden prewarming never affects Mission
-/// Control Space thumbnails, while keeping the GPU swapchain warm for < 4 ms reveals).
-const PANEL_SIZE: (f32, f32) = (1060.0, 620.0);
+/// Generous fixed panel size, centred on the active display (still below a 1440 × 900 laptop
+/// screen so hidden prewarming never affects Mission Control Space thumbnails, while keeping the
+/// GPU swapchain warm for < 4 ms reveals). Wide enough for ten full 128 pt apps (1,382 pt) or the
+/// widest desk row and its orbs with their shadows, and tall enough that the pill sits at its
+/// exact centre with the desks and their shadows below.
+const PANEL_SIZE: (f32, f32) = (1440.0, 760.0);
+/// Native Liquid Glass views the panel may host: the pill, every desk capsule, every float orb
+/// and the drag ghost.
+const MAX_GLASS: usize = 32;
+/// What each glass surface's Core Animation shadow needs past its edge (14 pt drop, 32 pt blur).
+const SHADOW_REACH: f32 = 48.0;
 /// Brief fade (>= 33 ms) so AppKit marks the panel visible before Rune's occlusion check runs
 /// (avoiding its 250 ms retry), while the stage's own entrance spring carries the motion.
 const REVEAL_FADE: Duration = Duration::from_millis(33);
@@ -49,6 +65,8 @@ const FRESH_MS: u64 = 16;
 pub enum SwitcherAction {
     Hover(UiSwitcherSelection),
     Commit(UiSwitcherSelection),
+    /// A window dropped on a desk or the float orbs; the switcher stays open.
+    Drop(UiSwitcherDrop),
 }
 
 /// Routes pointer hover/click actions from the overlay panel back to `UiBridge`.
@@ -60,6 +78,9 @@ pub(super) struct SwitcherOverlay {
     shown: bool,
     fresh: bool,
     hovered: Option<UiSwitcherSelection>,
+    /// The pointer is over the desk row, which wakes it.
+    dock_hovered: bool,
+    drag: Option<drag::DragState>,
     icons: Icons,
     names: HashMap<String, String>,
     reduce_motion: bool,
@@ -74,6 +95,8 @@ impl SwitcherOverlay {
             shown: false,
             fresh: true,
             hovered: None,
+            dock_hovered: false,
+            drag: None,
             icons: Icons::new(),
             names: HashMap::new(),
             reduce_motion: false,
@@ -82,8 +105,12 @@ impl SwitcherOverlay {
         }
     }
 
+    fn dragging(&self) -> bool {
+        self.drag.as_ref().is_some_and(|drag| drag.moved)
+    }
+
     pub(super) fn on_hover(&mut self, selection: UiSwitcherSelection, inside: bool) {
-        if !self.shown {
+        if !self.shown || self.dragging() {
             return;
         }
         if inside {
@@ -96,12 +123,33 @@ impl SwitcherOverlay {
         }
     }
 
+    /// The pointer entered app `index` in the pill: it selects that app's most recent window,
+    /// unless one of its windows is already selected (`\`` may have picked another).
+    pub(super) fn on_app_hover(&mut self, index: usize, inside: bool) {
+        let Some(app) = self.state.apps.get(index) else {
+            return;
+        };
+        let selected = self.hovered.or(self.state.selected);
+        if inside && selected.is_some_and(|selected| app.windows.contains(&selected)) {
+            return;
+        }
+        if let Some(&first) = app.windows.first() {
+            self.on_hover(first, inside);
+        }
+    }
+
+    pub(super) fn on_dock_hover(&mut self, inside: bool) {
+        self.dock_hovered = inside && self.shown;
+    }
+
     pub(super) fn on_click(&mut self, selection: UiSwitcherSelection) {
         if !self.shown {
             return;
         }
         self.shown = false;
         self.hovered = None;
+        self.dock_hovered = false;
+        self.drag = None;
         if let Some(handle) = &self.handle {
             handle.fade_out(LEAVE_FADE);
         }
@@ -145,6 +193,11 @@ pub fn install<S: 'static>(
         prewarm,
         ..Default::default()
     })
+    // Blend in sRGB, as Core Animation does, so the frost over Liquid Glass reads as a CALayer's.
+    .srgb_blend(true)
+    // Every desk and float orb is its own NSGlassEffectView: lift Rune's default cap of 4, past
+    // which desks would silently fall back to flat fills.
+    .max_native_materials(MAX_GLASS)
     .animate_reveal()
     .poll(overlay_poll);
 
@@ -185,6 +238,8 @@ impl SwitcherDriver {
             inner.handle.update(move |overlay, _| {
                 overlay.shown = false;
                 overlay.hovered = None;
+                overlay.dock_hovered = false;
+                overlay.drag = None;
                 if let Some(handle) = &overlay.handle {
                     handle.fade_out(LEAVE_FADE);
                 }
@@ -236,7 +291,8 @@ struct TargetPlacement {
 }
 
 /// Chooses the display holding the active window (falling back to the first display or primary)
-/// and computes the vertical top margin that centers `PANEL_SIZE` on that display.
+/// and computes the vertical top margin that centers `PANEL_SIZE` on that display, so the pill,
+/// centred in the panel, lands at the display's centre as macOS's `⌘Tab` does.
 fn target_display(
     snapshot: &UiSwitcherSnapshot,
     sizes: &HashMap<String, (u32, (f32, f32))>,
@@ -268,7 +324,7 @@ fn target_display(
     }
 }
 
-/// Every bundle ID referenced anywhere in `snapshot` (tiles, floats and MRU list).
+/// Every bundle ID referenced anywhere in `snapshot` (tiles, floats, history and the rest).
 pub(super) fn bundles(snapshot: &UiSwitcherSnapshot) -> impl Iterator<Item = &String> {
     let from_displays = snapshot
         .displays
@@ -279,7 +335,11 @@ pub(super) fn bundles(snapshot: &UiSwitcherSnapshot) -> impl Iterator<Item = &St
             let floats = ws.floating.iter().filter_map(|f| f.bundle.as_ref());
             tiles.chain(floats)
         });
-    let from_recent = snapshot.recent.iter().filter_map(|w| w.bundle.as_ref());
+    let from_recent = snapshot
+        .recent
+        .iter()
+        .chain(&snapshot.unvisited)
+        .filter_map(|w| w.bundle.as_ref());
     from_displays.chain(from_recent)
 }
 
@@ -317,14 +377,33 @@ fn overlay_view(overlay: &SwitcherOverlay, cx: &mut Cx<SwitcherOverlay>) -> El {
         icons: &overlay.icons,
         names: &overlay.names,
         hair,
+        pal: look::Palette::new(cx.system_dark()),
         live: true,
+        dock_hovered: overlay.dock_hovered,
+        drag: overlay.drag.as_ref(),
+        room: PANEL_SIZE.1 - 2.0 * SHADOW_REACH,
     };
     let content = (overlay.shown || !overlay.state.snapshot.displays.is_empty())
         .then(|| cards::render_stage(&view));
-    row()
+    // While dragging, the whole panel takes the pointer, so crossing the air between the pill,
+    // the desks and the orbs (or their shadows) never drops the drag to the window below.
+    let capture = overlay.dragging().then(|| {
+        rune::el()
+            .key("switcher-drag-capture")
+            .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+            .hit()
+            .cursor(rune::Cursor::Grabbing)
+    });
+    rune::el()
         .key("switcher-root")
         .w_full()
         .h_full()
-        .center()
-        .children(content)
+        .children(capture)
+        .child(
+            row()
+                .key("switcher-center")
+                .pin(Some(0.0), Some(0.0), Some(0.0), Some(0.0))
+                .center()
+                .children(content),
+        )
 }

@@ -657,6 +657,63 @@ pub fn application_support_path(file: &str) -> Option<PathBuf> {
         .map(|directory| directory.join(file))
 }
 
+const FIRST_RUN_STATE_MARKERS: [&str; 7] = [
+    "onboarding-complete",
+    "onboarding-step",
+    "workspace-state.json",
+    "parked-windows.json",
+    "window-memory.json",
+    crate::journal::JOURNAL_FILE,
+    crate::journal::ROTATED_JOURNAL_FILE,
+];
+
+const FIRST_RUN_CTRL_ALT_CONFIG: &str =
+    "# Spaceman configuration.\nversion = 1\n\n[shortcuts]\nmodifier = \"ctrl+alt\"\n";
+
+fn is_missing(path: &Path) -> bool {
+    matches!(
+        std::fs::symlink_metadata(path),
+        Err(error) if error.kind() == std::io::ErrorKind::NotFound
+    )
+}
+
+/// Seeds `config.toml` with `modifier = "ctrl+alt"` on a brand-new install when the active
+/// keyboard layout relies on Option to type ASCII punctuation. Custom `SPACEMAN_CONFIG` paths,
+/// existing `config.toml` files, and existing installs are left untouched.
+pub(crate) fn seed_first_run_config() -> Result<bool, String> {
+    if std::env::var_os("SPACEMAN_CONFIG").is_some() {
+        return Ok(false);
+    }
+    let Some(config_path) = application_support_path("config.toml") else {
+        return Ok(false);
+    };
+    let Some(support_dir) = config_path.parent() else {
+        return Ok(false);
+    };
+    seed_first_run_config_at(support_dir, &config_path, || {
+        crate::keyboard_layout::LayoutSnapshot::current()
+            .is_ok_and(|layout| layout.option_types_ascii_punctuation())
+    })
+}
+
+pub(crate) fn seed_first_run_config_at(
+    support_dir: &Path,
+    config_path: &Path,
+    option_types_punctuation: impl FnOnce() -> bool,
+) -> Result<bool, String> {
+    if !is_missing(config_path)
+        || FIRST_RUN_STATE_MARKERS
+            .iter()
+            .any(|marker| !is_missing(&support_dir.join(marker)))
+        || !option_types_punctuation()
+    {
+        return Ok(false);
+    }
+    crate::state_file::write_atomic_owner_only(config_path, FIRST_RUN_CTRL_ALT_CONFIG.as_bytes())
+        .map_err(|error| error.to_string())?;
+    Ok(true)
+}
+
 pub fn load_path(path: &Path) -> Result<Config, String> {
     let source = std::fs::read_to_string(path)
         .map_err(|error| format!("failed to read {}: {error}", path.display()))?;

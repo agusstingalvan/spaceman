@@ -16,6 +16,7 @@ mod focus_follows_mouse;
 mod fullscreen;
 mod gestures;
 mod journal;
+mod launch_switch;
 mod layout;
 mod memory;
 mod minimums;
@@ -72,6 +73,7 @@ enum BackendCall {
     Focus(crate::PhysicalWindowId),
     WarpPointer((i32, i32)),
     DetachTab(crate::PhysicalWindowId),
+    LaunchApplication(String),
 }
 
 /// What pressing "Move Tab to New Window" does in the fake app.
@@ -146,6 +148,7 @@ struct FakeBackend {
     /// Raised by the next snapshot: input cancelling a cycle still reading apps.
     cancel_on_snapshot: Option<Arc<AtomicBool>>,
     server_snapshot_unavailable: bool,
+    server_frames_calls: usize,
     running_apps: Option<HashSet<AppInstanceId>>,
     snapshot_count: usize,
     observed_apply_count: usize,
@@ -184,6 +187,7 @@ struct FakeBackend {
     space_change_on_position: bool,
     /// "Move Tab to New Window"; `None` when the window has one tab.
     tab_detach: Option<FakeTabDetach>,
+    launch_outcome: Option<bool>,
     /// Virtual time: it moves only when a test advances it.
     clock: FakeClock,
     /// Bundle ID, title and whether Accessibility resolved it, by window ID, for windows
@@ -367,6 +371,7 @@ impl WorkspaceBackend for FakeBackend {
     }
 
     fn window_server_frames(&mut self) -> Option<HashMap<u32, crate::Rect>> {
+        self.server_frames_calls += 1;
         if self.server_snapshot_unavailable {
             return None;
         }
@@ -559,6 +564,12 @@ impl WorkspaceBackend for FakeBackend {
             }
         }
         macos::TabDetachResult::Detached
+    }
+
+    fn launch_application(&mut self, bundle_id: &str) -> bool {
+        self.calls
+            .push(BackendCall::LaunchApplication(bundle_id.to_owned()));
+        self.launch_outcome.unwrap_or(true)
     }
 
     fn pointer_location(&mut self) -> Option<(i32, i32)> {

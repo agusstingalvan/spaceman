@@ -261,9 +261,13 @@ impl MainThreadAgent {
                         self.cancel_unavailable_exit();
                     }
                 }
-                Action::Hotkey(id) => self.hotkey_delivered(id),
+                Action::Hotkey(id) => {
+                    self.cancel_active_scrub();
+                    self.hotkey_delivered(id);
+                }
                 Action::Key(event) => self.key_event(event),
                 Action::CommandTab { backward } => self.command_tab_pressed(backward),
+                Action::SwipeScrub(event, point) => self.handle_swipe_scrub(event, point),
                 Action::SwitcherTap(event) => self.switcher_tap(event),
                 Action::SwitcherHover(selection) => self.switcher_hover(selection),
                 Action::SwitcherCommit(selection) => self.switcher_commit(selection),

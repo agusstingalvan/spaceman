@@ -51,7 +51,14 @@ pub mod switcher;
 mod termination;
 #[cfg(target_os = "macos")]
 mod updater;
+#[cfg(target_os = "macos")]
 pub use updater::build_version;
+/// Local Windows probe: the build stamp lives inside the macOS-only updater module.
+#[cfg(not(target_os = "macos"))]
+#[must_use]
+pub fn build_version() -> &'static str {
+    env!("CARGO_PKG_VERSION")
+}
 #[cfg(target_os = "macos")]
 #[allow(unsafe_code)]
 mod url_handler;

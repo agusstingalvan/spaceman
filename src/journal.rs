@@ -430,6 +430,7 @@ pub fn unix_millis() -> u64 {
 /// The worker and the main thread both append; one at a time, so a rotation never renames a
 /// file another append just created.
 pub fn append(path: &Path, rotated: &Path, line: &JournalLine) -> Result<(), String> {
+    #[cfg(unix)]
     use std::os::unix::fs::OpenOptionsExt;
     static APPENDING: std::sync::Mutex<()> = std::sync::Mutex::new(());
     let _appending = APPENDING
@@ -446,11 +447,18 @@ pub fn append(path: &Path, rotated: &Path, line: &JournalLine) -> Result<(), Str
     let mut bytes =
         serde_json::to_vec(line).map_err(|error| format!("failed to encode journal: {error}"))?;
     bytes.push(b'\n');
-    std::fs::OpenOptions::new()
+    #[cfg(unix)]
+    let opened = std::fs::OpenOptions::new()
         .create(true)
         .append(true)
         .mode(0o600)
-        .open(path)
+        .open(path);
+    #[cfg(not(unix))]
+    let opened = std::fs::OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(path);
+    opened
         .and_then(|mut file| file.write_all(&bytes))
         .map_err(|error| format!("failed to write journal: {error}"))
 }

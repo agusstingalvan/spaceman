@@ -72,7 +72,16 @@ pub fn lock_config(path: &Path) -> std::io::Result<ConfigLock> {
         .filter(|parent| !parent.as_os_str().is_empty())
         .unwrap_or_else(|| Path::new("."));
     std::fs::create_dir_all(parent)?;
+    // Local Windows probe: `File::open` on a directory needs FILE_FLAG_BACKUP_SEMANTICS,
+    // and std's file lock does not work on a directory handle, so lock a sidecar file.
+    #[cfg(unix)]
     let dir = std::fs::File::open(parent)?;
+    #[cfg(not(unix))]
+    let dir = std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .create(true)
+        .open(parent.join(".spaceman-config.lock"))?;
     dir.lock()?;
     Ok(ConfigLock { _dir: dir })
 }

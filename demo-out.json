@@ -1,0 +1,528 @@
+{
+  "steps": [
+    {
+      "model": {
+        "workspace": {
+          "slots": [
+            {
+              "id": 1,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 42,
+                  "launched_at": 1000
+                },
+                "window_id": 101
+              }
+            }
+          ]
+        },
+        "continuity": [
+          [
+            {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 42,
+                  "launched_at": 1000
+                },
+                "window_id": 101
+              }
+            }
+          ]
+        ],
+        "next_slot_id": 2
+      },
+      "placements": [
+        {
+          "slot": 1,
+          "window": {
+            "app": {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            "window_id": 101
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 1440,
+            "height": 900
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "type": "window_inserted",
+          "slot": 1,
+          "window": {
+            "app": {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            "window_id": 101
+          }
+        }
+      ]
+    },
+    {
+      "model": {
+        "workspace": {
+          "slots": [
+            {
+              "id": 1,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 42,
+                  "launched_at": 1000
+                },
+                "window_id": 101
+              }
+            },
+            {
+              "id": 2,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            }
+          ]
+        },
+        "continuity": [
+          [
+            {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            }
+          ],
+          [
+            {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            }
+          ]
+        ],
+        "next_slot_id": 3
+      },
+      "placements": [
+        {
+          "slot": 1,
+          "window": {
+            "app": {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            "window_id": 101
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 720,
+            "height": 900
+          }
+        },
+        {
+          "slot": 2,
+          "window": {
+            "app": {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            "window_id": 201
+          },
+          "frame": {
+            "x": 720,
+            "y": 0,
+            "width": 720,
+            "height": 900
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "type": "window_inserted",
+          "slot": 2,
+          "window": {
+            "app": {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            "window_id": 201
+          }
+        }
+      ]
+    },
+    {
+      "model": {
+        "workspace": {
+          "slots": [
+            {
+              "id": 1,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 42,
+                  "launched_at": 1000
+                },
+                "window_id": 101
+              }
+            },
+            {
+              "id": 2,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            },
+            {
+              "id": 3,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 44,
+                  "launched_at": 1002
+                },
+                "window_id": 301
+              }
+            }
+          ]
+        },
+        "continuity": [
+          [
+            {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 44,
+                  "launched_at": 1002
+                },
+                "window_id": 301
+              }
+            }
+          ],
+          [
+            {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            }
+          ],
+          [
+            {
+              "pid": 44,
+              "launched_at": 1002
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 44,
+                  "launched_at": 1002
+                },
+                "window_id": 301
+              }
+            }
+          ]
+        ],
+        "next_slot_id": 4
+      },
+      "placements": [
+        {
+          "slot": 1,
+          "window": {
+            "app": {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            "window_id": 101
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 480,
+            "height": 900
+          }
+        },
+        {
+          "slot": 2,
+          "window": {
+            "app": {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            "window_id": 201
+          },
+          "frame": {
+            "x": 480,
+            "y": 0,
+            "width": 480,
+            "height": 900
+          }
+        },
+        {
+          "slot": 3,
+          "window": {
+            "app": {
+              "pid": 44,
+              "launched_at": 1002
+            },
+            "window_id": 301
+          },
+          "frame": {
+            "x": 960,
+            "y": 0,
+            "width": 480,
+            "height": 900
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "type": "window_inserted",
+          "slot": 3,
+          "window": {
+            "app": {
+              "pid": 44,
+              "launched_at": 1002
+            },
+            "window_id": 301
+          }
+        }
+      ]
+    },
+    {
+      "model": {
+        "workspace": {
+          "slots": [
+            {
+              "id": 1,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 42,
+                  "launched_at": 1000
+                },
+                "window_id": 101
+              }
+            },
+            {
+              "id": 2,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            },
+            {
+              "id": 3,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 44,
+                  "launched_at": 1002
+                },
+                "window_id": 301
+              }
+            },
+            {
+              "id": 4,
+              "binding": {
+                "state": "bound",
+                "app": {
+                  "pid": 45,
+                  "launched_at": 1003
+                },
+                "window_id": 401
+              }
+            }
+          ]
+        },
+        "continuity": [
+          [
+            {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 45,
+                  "launched_at": 1003
+                },
+                "window_id": 401
+              }
+            }
+          ],
+          [
+            {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 43,
+                  "launched_at": 1001
+                },
+                "window_id": 201
+              }
+            }
+          ],
+          [
+            {
+              "pid": 44,
+              "launched_at": 1002
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 44,
+                  "launched_at": 1002
+                },
+                "window_id": 301
+              }
+            }
+          ],
+          [
+            {
+              "pid": 45,
+              "launched_at": 1003
+            },
+            {
+              "previous_focused": {
+                "app": {
+                  "pid": 45,
+                  "launched_at": 1003
+                },
+                "window_id": 401
+              }
+            }
+          ]
+        ],
+        "next_slot_id": 5
+      },
+      "placements": [
+        {
+          "slot": 1,
+          "window": {
+            "app": {
+              "pid": 42,
+              "launched_at": 1000
+            },
+            "window_id": 101
+          },
+          "frame": {
+            "x": 0,
+            "y": 0,
+            "width": 360,
+            "height": 900
+          }
+        },
+        {
+          "slot": 2,
+          "window": {
+            "app": {
+              "pid": 43,
+              "launched_at": 1001
+            },
+            "window_id": 201
+          },
+          "frame": {
+            "x": 360,
+            "y": 0,
+            "width": 360,
+            "height": 900
+          }
+        },
+        {
+          "slot": 3,
+          "window": {
+            "app": {
+              "pid": 44,
+              "launched_at": 1002
+            },
+            "window_id": 301
+          },
+          "frame": {
+            "x": 720,
+            "y": 0,
+            "width": 360,
+            "height": 900
+          }
+        },
+        {
+          "slot": 4,
+          "window": {
+            "app": {
+              "pid": 45,
+              "launched_at": 1003
+            },
+            "window_id": 401
+          },
+          "frame": {
+            "x": 1080,
+            "y": 0,
+            "width": 360,
+            "height": 900
+          }
+        }
+      ],
+      "decisions": [
+        {
+          "type": "window_inserted",
+          "slot": 4,
+          "window": {
+            "app": {
+              "pid": 45,
+              "launched_at": 1003
+            },
+            "window_id": 401
+          }
+        }
+      ]
+    }
+  ]
+}

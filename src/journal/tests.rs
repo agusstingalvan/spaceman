@@ -185,11 +185,14 @@ fn journal_rotates_and_reads_both_generations() {
         .unwrap();
     file.set_len(MAX_JOURNAL_BYTES + 1).unwrap();
     append(&path, &rotated, &line(2)).unwrap();
-    use std::os::unix::fs::PermissionsExt;
-    assert_eq!(
-        std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
-        0o600
-    );
+    #[cfg(unix)]
+    {
+        use std::os::unix::fs::PermissionsExt;
+        assert_eq!(
+            std::fs::metadata(&path).unwrap().permissions().mode() & 0o777,
+            0o600
+        );
+    }
     let (lines, skipped) = read(&[&rotated, &path]).unwrap();
     assert_eq!(
         lines.iter().map(|line| line.t).collect::<Vec<_>>(),

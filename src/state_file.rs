@@ -1,10 +1,11 @@
 use std::{
     fs::{self, File, OpenOptions},
     io::{self, Write},
-    os::{fd::AsRawFd, unix::fs::OpenOptionsExt},
     path::{Path, PathBuf},
     sync::atomic::{AtomicU64, Ordering},
 };
+#[cfg(unix)]
+use std::os::{fd::AsRawFd, unix::fs::OpenOptionsExt};
 
 /// Replaces `path` with `bytes` atomically: readers see the old file or the new
 /// one, never a partial write, and the new contents reach the disk before the
@@ -44,15 +45,22 @@ fn write_atomic_as(path: &Path, bytes: &[u8], mode: Mode) -> io::Result<()> {
     }
     result?;
     // The rename is durable once the directory entry is.
-    fsync(&File::open(parent)?)
+    // Local Windows probe: a directory cannot be opened as a `File` there.
+    #[cfg(unix)]
+    fsync(&File::open(parent)?)?;
+    #[cfg(not(unix))]
+    let _ = parent;
+    Ok(())
 }
 
 fn write_and_rename(path: &Path, temporary: &Path, bytes: &[u8], mode: Mode) -> io::Result<()> {
     let mut options = OpenOptions::new();
     options.write(true).create_new(true);
+    #[cfg(unix)]
     if matches!(mode, Mode::OwnerOnly) {
         options.mode(0o600);
     }
+    let _ = &mode;
     let mut file = options.open(temporary)?;
     if matches!(mode, Mode::KeepExisting)
         && let Ok(metadata) = fs::metadata(path)
@@ -73,11 +81,18 @@ fn temporary_path(path: &Path) -> PathBuf {
 }
 
 fn fsync(file: &File) -> io::Result<()> {
-    // SAFETY: `file` owns a valid open descriptor for the duration of the call.
-    if unsafe { libc::fsync(file.as_raw_fd()) } == 0 {
-        Ok(())
-    } else {
-        Err(io::Error::last_os_error())
+    #[cfg(unix)]
+    {
+        // SAFETY: `file` owns a valid open descriptor for the duration of the call.
+        if unsafe { libc::fsync(file.as_raw_fd()) } == 0 {
+            Ok(())
+        } else {
+            Err(io::Error::last_os_error())
+        }
+    }
+    #[cfg(not(unix))]
+    {
+        file.sync_data()
     }
 }
 
@@ -85,6 +100,7 @@ fn fsync(file: &File) -> io::Result<()> {
 mod tests {
     use super::*;
 
+    #[cfg(unix)]
     #[test]
     fn replaces_contents_and_keeps_permissions() {
         use std::os::unix::fs::PermissionsExt;
@@ -104,6 +120,7 @@ mod tests {
         fs::remove_dir_all(directory).unwrap();
     }
 
+    #[cfg(unix)]
     #[test]
     fn owner_only_writes_are_0600_even_over_a_wider_file() {
         use std::os::unix::fs::PermissionsExt;

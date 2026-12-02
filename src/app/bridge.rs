@@ -63,6 +63,7 @@ pub enum UiAction {
     DownloadUpdate,
     ToggleLaunchAtLogin,
     SetHud(bool),
+    SetSwipeMode(Option<crate::swipe::Fingers>),
     SetSwipeThreshold(crate::swipe::SwipeThreshold),
     SetPauseOnBuiltinDisplay(bool),
     SwitchWorkspace(WorkspaceId),
@@ -96,6 +97,7 @@ impl From<UiAction> for Action {
             UiAction::DownloadUpdate => Self::DownloadUpdate,
             UiAction::ToggleLaunchAtLogin => Self::ToggleLaunchAtLogin,
             UiAction::SetHud(enabled) => Self::SetHud(enabled),
+            UiAction::SetSwipeMode(mode) => Self::SetSwipeMode(mode),
             UiAction::SetSwipeThreshold(threshold) => Self::SetSwipeThreshold(threshold),
             UiAction::SetPauseOnBuiltinDisplay(enabled) => Self::SetPauseOnBuiltinDisplay(enabled),
             UiAction::SwitchWorkspace(workspace) => {
@@ -181,8 +183,8 @@ pub struct UiHudDisplay {
     /// Every workspace in listing order (`settings.workspace_order`, then 1-10 and A-Z), so the
     /// HUD can place a workspace this row leaves out; empty means that default order.
     pub order: Vec<WorkspaceId>,
-    /// A portrait display, with `[labs] physical_displays` on: its previews are in
-    /// [`HUD_PORTRAIT_PREVIEW_RECT`] space and the Layouts style draws them tall.
+    /// A portrait display: its previews are in [`HUD_PORTRAIT_PREVIEW_RECT`] space and
+    /// the Layouts style draws them tall.
     pub portrait: bool,
 }
 
